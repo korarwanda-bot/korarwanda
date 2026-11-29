@@ -17,7 +17,7 @@ def run_web():
     port = int(os.environ.get("PORT", 10000))
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 threading.Thread(target=run_web, daemon=True).start()
-
+9263175788:
 TOKEN = os.environ.get("TOKEN") or "9263175788:AAEpjhIejWuvNSZr_2r4NtiTZJrRlbiKbjY"
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "korarwana_bot")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8987587944"))
@@ -33,7 +33,6 @@ Gukorera amafaranga bisaba ko uba uri umu agent ubarura ama sim card, cyangwa uk
 
 ADMIN_AVAILABLE = True
 ADMIN_RETURN_TIME = "14:00"
-
 DATA_FILE = "data.json"
 
 def load_data():
@@ -46,13 +45,7 @@ def load_data():
     return {"balances": {}, "names": {}, "referrals": {}, "pending_link": {}, "pending_withdraw": {}}
 
 def save_data():
-    data = {
-        "balances": user_balances,
-        "names": user_names,
-        "referrals": user_referrers,
-        "pending_link": pending_link,
-        "pending_withdraw": pending_withdraw,
-    }
+    data = {"balances": user_balances, "names": user_names, "referrals": user_referrers, "pending_link": pending_link, "pending_withdraw": pending_withdraw}
     with open(DATA_FILE, "w") as f:
         json.dump(data, f)
 
@@ -157,7 +150,6 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
     user = query.from_user
     data = query.data
-
     if data == "cancel_link":
         if user.id in pending_link:
             pending_link.pop(user.id)
@@ -165,7 +157,6 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await context.bot.send_message(chat_id=ADMIN_ID, text=f"❌ {user.first_name} ({user.id}) YACANCELIZE GUSABA LINK.")
             await query.message.reply_text("✅ Gusaba link kwawe kwacancelizwe. Ubu ushobora gusaba indi.", reply_markup=get_main_menu())
         return
-
     if data == "check_withdraw":
         if user.id not in pending_withdraw:
             await query.message.reply_text("Nta kubikuza usabye ubu.", reply_markup=get_main_menu())
@@ -175,7 +166,6 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await context.bot.send_message(chat_id=ADMIN_ID, text=f"🔍 {user.first_name} (@{user.username} | {user.id}) YAKANZE CHECKING!\n\n💸 Asabye kubikuza: {info['amount']} Rwf\n📱 Numero: {info['number']}\n💰 Balance ye: {get_balance(user.id)} Rwf\n\nUramwemeza?", reply_markup=InlineKeyboardMarkup(kb))
         await query.message.reply_text("Sawa! Wohereje Checking. Tegereza Admin akugenzure. ⏳", reply_markup=get_main_menu())
         return
-
     if data == "cancel_withdraw":
         if user.id in pending_withdraw:
             info = pending_withdraw.pop(user.id)
@@ -183,15 +173,12 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await context.bot.send_message(chat_id=ADMIN_ID, text=f"❌ {user.first_name} ({user.id}) YACANCELIZE KUBIKUZA kwe kwa {info['amount']} Rwf.")
             await query.message.reply_text("✅ Kubikuza kwawe kwacancelizwe. Ubu ushobora gusaba ikindi.", reply_markup=get_main_menu())
         return
-
     if data == "check_done":
         keyboard = [[InlineKeyboardButton("✅ EMEZA +100 Rwf", callback_data=f"approve_work_{user.id}")],[InlineKeyboardButton("❌ OYA", callback_data=f"reject_work_{user.id}")]]
         await context.bot.send_message(chat_id=ADMIN_ID, text=f"🔍 {user.first_name} (@{user.username} | {user.id}) AVUZE KO YAKOZE!\nBalance ye: {get_balance(user.id)} Rwf", reply_markup=InlineKeyboardMarkup(keyboard))
         await query.message.reply_text("Sawa! Wohereje ko wakoze. Tegereza Admin akugenzure. ⏳", reply_markup=get_main_menu())
         return
-
     if user.id != ADMIN_ID: return
-
     if data.startswith("approve_wd_"):
         target_id = int(data.split("_")[2])
         if target_id in pending_withdraw:
@@ -250,7 +237,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
     user_names[user.id] = user.first_name
     save_data()
-
     if user.id == ADMIN_ID and ADMIN_ID in waiting_link_for:
         target_id = waiting_link_for.pop(ADMIN_ID)
         if target_id in pending_link:
@@ -265,7 +251,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await context.bot.send_message(chat_id=target_id, text=f"💬 Ubutumwa buvuye kuri Admin:\n\n{text}", reply_markup=get_main_menu())
         await update.message.reply_text(f"✅ Bwoherejwe kuri {target_id}")
         return
-
     if user.id in waiting_withdraw_amount:
         clean = text.replace("Rwf","").replace("rwf","").replace(",","").replace(" ","").strip()
         if not clean.isdigit():
@@ -283,7 +268,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         waiting_withdraw_number[user.id] = amount
         await update.message.reply_text(f"✅ Ushaka kubikuza {amount} Rwf.\n\nUbu andika numero yawe ya MTN/Airtel gusa, imibare gusa:\nUrugero: 0781234567", reply_markup=get_main_menu())
         return
-
     if user.id in waiting_withdraw_number:
         clean_num = text.replace(" ","").replace("+","").replace("-","").strip()
         if not clean_num.isdigit() or len(clean_num) != 10 or not clean_num.startswith("07"):
@@ -297,7 +281,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         kb_user = [[InlineKeyboardButton("✅ CHECKING", callback_data="check_withdraw"), InlineKeyboardButton("❌ CANCEL", callback_data="cancel_withdraw")]]
         await update.message.reply_text(f"✅ Gusaba kwawe kwakiriwe!\n\n💸 Ingano: {amount} Rwf\n📱 Numero: {clean_num}\n\nNiba wamaze kubona amafaranga, kanda CHECKING. Niba ushaka guhagarika, kanda CANCEL.", reply_markup=InlineKeyboardMarkup(kb_user))
         return
-
     if text == "🚀 Tangira Gukora":
         if user.id in pending_link:
             status = pending_link[user.id]
@@ -355,4 +338,4 @@ app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("ndahari", ndahari_command))
 app.add_handler(CommandHandler("ntahari", ntahari_command))
 app.add_handler(CallbackQueryHandler(button))
-app.add_handler(Mes
+app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_messag
