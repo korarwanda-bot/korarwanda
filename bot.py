@@ -26,6 +26,12 @@ ADMIN_ID = int(os.environ.get("ADMIN_ID", "8987587944"))
 WHATSAPP_NUMBER = "0735966886"
 WHATSAPP_LINK = "https://wa.me/250735966886"
 
+MESSAGE_BURI_SAHA = """Ushaka gutangira gukorera amafaranga, banza wandikire iyi nimero kuri WhatsApp:
+
+0735966886
+
+Gukorera amafaranga bisaba ko uba uri umu agent ubarura ama sim card, cyangwa ukaba uzi umu agent watumira."""
+
 ADMIN_AVAILABLE = True
 ADMIN_RETURN_TIME = "14:00"
 
@@ -70,6 +76,13 @@ def add_money(user_id, amount):
     user_balances[user_id] = get_balance(user_id) + amount
     save_data()
     return user_balances[user_id]
+
+async def ohereza_buri_saha(context: ContextTypes.DEFAULT_TYPE):
+    for user_id in list(user_names.keys()):
+        try:
+            await context.bot.send_message(chat_id=user_id, text=MESSAGE_BURI_SAHA)
+        except:
+            pass
 
 def get_admin_status():
     if ADMIN_AVAILABLE:
@@ -342,7 +355,4 @@ app = ApplicationBuilder().token(TOKEN).build()
 app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("ndahari", ndahari_command))
 app.add_handler(CommandHandler("ntahari", ntahari_command))
-app.add_handler(CallbackQueryHandler(button))
-app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-print("Bot irimo gukora...")
-app.run_polling()
+app.add_handler(Callbac
