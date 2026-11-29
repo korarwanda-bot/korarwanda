@@ -18,7 +18,6 @@ def run_web():
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 threading.Thread(target=run_web, daemon=True).start()
 
-# --- PASTE YOUR TEST TOKEN HERE ONLY ---
 TOKEN = os.environ.get("TOKEN") or "9263175788:AAEpjhIejWuvNSZr_2r4NtiTZJrRlbiKbjY"
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "korarwana_bot")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8987587944"))
@@ -355,4 +354,5 @@ app = ApplicationBuilder().token(TOKEN).build()
 app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("ndahari", ndahari_command))
 app.add_handler(CommandHandler("ntahari", ntahari_command))
-app.add_handler(Callbac
+app.add_handler(CallbackQueryHandler(button))
+app.add_handler(Mes
