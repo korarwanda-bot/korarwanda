@@ -21,16 +21,13 @@ threading.Thread(target=run_web, daemon=True).start()
 TOKEN = os.environ.get("TOKEN") or "9263175788:AAEpjhIejWuvNSZr_2r4NtiTZJrRlbiKbjY"
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "korarwana_bot")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8987587944"))
-
 WHATSAPP_NUMBER = "0735966886"
 WHATSAPP_LINK = "https://wa.me/250735966886"
-
 MESSAGE_BURI_SAHA = """Ushaka gutangira gukorera amafaranga, banza wandikire iyi nimero kuri WhatsApp:
 
 0735966886
 
 Gukorera amafaranga bisaba ko uba uri umu agent ubarura ama sim card, cyangwa ukaba uzi umu agent watumira."""
-
 ADMIN_AVAILABLE = True
 ADMIN_RETURN_TIME = "14:00"
 DATA_FILE = "data.json"
@@ -55,7 +52,6 @@ user_names = {int(k): v for k, v in _saved.get("names", {}).items()}
 user_referrers = {int(k): int(v) for k, v in _saved.get("referrals", {}).items() if v is not None}
 pending_link = {int(k): v for k, v in _saved.get("pending_link", {}).items()}
 pending_withdraw = {int(k): v for k, v in _saved.get("pending_withdraw", {}).items()}
-
 waiting_reply = {}
 waiting_link_for = {}
 waiting_withdraw_amount = {}
@@ -227,4 +223,132 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         new_balance = add_money(target_id, 100)
         name = user_names.get(target_id, "Umuntu")
         await context.bot.send_message(chat_id=target_id, text=f"🎉 CONGRATS {name}!\n\n✅ Wakorewe neza!\n💰 Wabonye: +100 Rwf\n💰 Balance yawe ubu: {new_balance} Rwf\n\nUbu ushobora gusaba indi link niba ushaka.", reply_markup=get_main_menu())
-        referrer_id = user_referrers.get(target
+        referrer_id = user_referrers.get(target_id)
+        if referrer_id:
+            ref_balance = add_money(referrer_id, 20)
+            try:
+                await context.bot.send_message(chat_id=referrer_id, text=f"🎉 Wabonye +20 Rwf!\nUwo watumiye {name} yakoze akazi ka 100 Rwf.\nBalance yawe ubu: {ref_balance} Rwf", reply_markup=get_main_menu())
+            except: pass
+        await query.message.reply_text(f"✅ Wemeje {target_id}! Yahawe 100, uwamutumiye yahawe 20.")
+        return
+    if data.startswith("reject_work_"):
+        target_id = int(data.split("_")[2])
+        if target_id in pending_link:
+            pending_link.pop(target_id)
+            save_data()
+        await context.bot.send_message(chat_id=target_id, text="❌ Ntibyemejwe. Ongera ugerageze.", reply_markup=get_main_menu())
+        await query.message.reply_text(f"❌ Wanze {target_id}")
+        return
+    if data.startswith("askreply_"):
+        target_id = int(data.split("_")[1])
+        waiting_reply[ADMIN_ID] = target_id
+        await query.message.reply_text(f"✍️ Andika ubutumwa kuri {target_id}:")
+        return
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    text = update.message.text.strip()
+    user_names[user.id] = user.first_name
+    save_data()
+    if user.id == ADMIN_ID and ADMIN_ID in waiting_broadcast:
+        waiting_broadcast.pop(ADMIN_ID)
+        sent = 0
+        await update.message.reply_text("⏳ Ndohereza kuri bose...")
+        for uid in list(user_names.keys()):
+            try:
+                await context.bot.send_message(chat_id=uid, text=text)
+                sent += 1
+            except:
+                pass
+        await update.message.reply_text(f"✅ Byarangiye! Byageze kuri: {sent}")
+        return
+    if user.id == ADMIN_ID and ADMIN_ID in waiting_link_for:
+        target_id = waiting_link_for.pop(ADMIN_ID)
+        if target_id in pending_link:
+            pending_link[target_id] = "link_sent"
+            save_data()
+        check_keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("✅ NAKOZE - CHECK ✔️", callback_data="check_done")],[InlineKeyboardButton("❌ CANCEL LINK", callback_data="cancel_link")]])
+        await context.bot.send_message(chat_id=target_id, text=f"🔗 Dore link yo gukorera:\n\n{text}\n\n1. Fungura muri telephone irimo sim card nshya\n2. Kora verifying\n3. Nyuma ukande bouton hepfo 👇", reply_markup=check_keyboard)
+        await update.message.reply_text(f"✅ Link yoherejwe kuri {target_id}!")
+        return
+    if user.id == ADMIN_ID and ADMIN_ID in waiting_reply:
+        target_id = waiting_reply.pop(ADMIN_ID)
+        await context.bot.send_message(chat_id=target_id, text=f"💬 Ubutumwa buvuye kuri Admin:\n\n{text}", reply_markup=get_main_menu())
+        await update.message.reply_text(f"✅ Bwoherejwe kuri {target_id}")
+        return
+    if user.id in waiting_withdraw_amount:
+        clean = text.replace("Rwf","").replace("rwf","").replace(",","").replace(" ","").strip()
+        if not clean.isdigit():
+            await update.message.reply_text("⚠️ Oya! Andika imibare gusa.\n\nUrugero: 5000\n\nOngera wandike ingano ushaka kubikuza:", reply_markup=get_main_menu())
+            return
+        amount = int(clean)
+        bal = get_balance(user.id)
+        if amount <= 0:
+            await update.message.reply_text("⚠️ Ingano igomba kuba irenze 0. Andika imibare gusa, urugero: 5000", reply_markup=get_main_menu())
+            return
+        if amount > bal:
+            await update.message.reply_text(f"❌ Ntabwo ufite ayo mafaranga!\n\n💸 Ushaka kubikuza: {amount} Rwf\n💰 Balance yawe: {bal} Rwf gusa\n\nOngera wandike ingano itarenga {bal}, imibare gusa:\nUrugero: {bal}", reply_markup=get_main_menu())
+            return
+        waiting_withdraw_amount.pop(user.id)
+        waiting_withdraw_number[user.id] = amount
+        await update.message.reply_text(f"✅ Ushaka kubikuza {amount} Rwf.\n\nUbu andika numero yawe ya MTN/Airtel gusa, imibare gusa:\nUrugero: 0781234567", reply_markup=get_main_menu())
+        return
+    if user.id in waiting_withdraw_number:
+        clean_num = text.replace(" ","").replace("+","").replace("-","").strip()
+        if not clean_num.isdigit() or len(clean_num) != 10 or not clean_num.startswith("07"):
+            await update.message.reply_text("⚠️ Oya! Numero siyo.\n\nAndika numero y'imibare 10 gusa itangira na 07.\nUrugero: 0781234567\n\nOngera wandike numero yawe:", reply_markup=get_main_menu())
+            return
+        amount = waiting_withdraw_number.pop(user.id)
+        pending_withdraw[user.id] = {"amount": amount, "number": clean_num, "name": user.first_name}
+        save_data()
+        kb_admin = [[InlineKeyboardButton("✅ EMEZA", callback_data=f"approve_wd_{user.id}"), InlineKeyboardButton("❌ OYA", callback_data=f"reject_wd_{user.id}")]]
+        await context.bot.send_message(chat_id=ADMIN_ID, text=f"💸 GUSABA KUBIKUZA GUSHYA!\n\n👤 {user.first_name} (@{user.username} | {user.id})\n💸 Ingano: {amount} Rwf\n📱 Numero: {clean_num}\n💰 Balance ye: {get_balance(user.id)} Rwf", reply_markup=InlineKeyboardMarkup(kb_admin))
+        kb_user = [[InlineKeyboardButton("✅ CHECKING", callback_data="check_withdraw"), InlineKeyboardButton("❌ CANCEL", callback_data="cancel_withdraw")]]
+        await update.message.reply_text(f"✅ Gusaba kwawe kwakiriwe!\n\n💸 Ingano: {amount} Rwf\n📱 Numero: {clean_num}\n\nNiba wamaze kubona amafaranga, kanda CHECKING. Niba ushaka guhagarika, kanda CANCEL.", reply_markup=InlineKeyboardMarkup(kb_user))
+        return
+    if text == "🚀 Tangira Gukora":
+        if user.id in pending_link:
+            status = pending_link[user.id]
+            if status == "waiting_admin":
+                kb = [[InlineKeyboardButton("❌ CANCEL LINK", callback_data="cancel_link")]]
+                await update.message.reply_text("⚠️ Ufite link usabye itararangira!\n\nTegereza Admin akwoherereze link ya mbere.\nNiba ushaka guhagarika, kanda CANCEL LINK hepfo.", reply_markup=InlineKeyboardMarkup(kb))
+                return
+            elif status == "link_sent":
+                kb = [[InlineKeyboardButton("✅ NAKOZE - CHECK ✔️", callback_data="check_done")],[InlineKeyboardButton("❌ CANCEL LINK", callback_data="cancel_link")]]
+                await update.message.reply_text("⚠️ Ufite link warangije gusaba itararangira!\n\nBanza ukore link wagenewe, ukande NAKOZE - CHECK, cyangwa ukande CANCEL LINK mbere yo gusaba indi.", reply_markup=InlineKeyboardMarkup(kb))
+                return
+        if not ADMIN_AVAILABLE:
+            await update.message.reply_text(f"🔴 ADMIN NTAHARI UBU\n\nAzagaruka: Saa {ADMIN_RETURN_TIME}\nSubiza nyuma y'icyo gihe.\n\nCyamunara wandikire kuri WhatsApp: {WHATSAPP_NUMBER}", reply_markup=get_main_menu())
+            await context.bot.send_message(chat_id=ADMIN_ID, text=f"👀 {user.first_name} ({user.id}) Yaje gusaba link kandi NTAHARI. Azagaruka saa {ADMIN_RETURN_TIME}")
+            return
+        pending_link[user.id] = "waiting_admin"
+        save_data()
+        keyboard = [[InlineKeyboardButton("✍️ ANDIKA LINK UMUHE UBU", callback_data=f"write_link_{user.id}")],[InlineKeyboardButton("💬 Musubize", callback_data=f"askreply_{user.id}")]]
+        await context.bot.send_message(chat_id=ADMIN_ID, text=f"🚀 {user.first_name} (@{user.username} | {user.id}) YASABYE LINK!", reply_markup=InlineKeyboardMarkup(keyboard))
+        await update.message.reply_text("Sawa! Admin ariho ubu. Agiye kukwandikira link vuba. ⏳", reply_markup=get_main_menu())
+        return
+    if text == "🕐 Admin Ariho?":
+        await update.message.reply_text(get_admin_status(), reply_markup=get_main_menu())
+        return
+    if text == "💰 Amafaranga Yanjye":
+        await update.message.reply_text(f"💰 {user.first_name}, Balance yawe: {get_balance(user.id)} Rwf", reply_markup=get_main_menu())
+        return
+    if text == "🤝 Tumira Inshuti":
+        invite_link = f"https://t.me/{BOT_USERNAME}?start={user.id}"
+        await update.message.reply_text(f"Tumira inshuti:\n\n{invite_link}", reply_markup=get_main_menu())
+        return
+    if text == "💸 Kubikuza":
+        if user.id in pending_withdraw:
+            info = pending_withdraw[user.id]
+            kb = [[InlineKeyboardButton("✅ CHECKING", callback_data="check_withdraw"), InlineKeyboardButton("❌ CANCEL", callback_data="cancel_withdraw")]]
+            await update.message.reply_text(f"⚠️ Ufite kubikuza usabye itararangira!\n\n💸 Ingano: {info['amount']} Rwf\n📱 Numero: {info['number']}\n\nBanza ukande CHECKING niba wamaze kubona, cyangwa CANCEL niba ushaka kuyihagarika, mbere yo gusaba indi.", reply_markup=InlineKeyboardMarkup(kb))
+            return
+        bal = get_balance(user.id)
+        if bal <= 0:
+            await update.message.reply_text(f"Balance yawe ni 0 Rwf. Banza ukore ubone amafaranga.", reply_markup=get_main_menu())
+            return
+        waiting_withdraw_amount[user.id] = True
+        await update.message.reply_text(f"💸 Balance yawe: {bal} Rwf\n\nAndika ingano ushaka kubikuza, imibare gusa:\nUrugero: 5000", reply_markup=get_main_menu())
+        return
+    if text == "❓ Ubufasha":
+        help_keyboard = Inl
