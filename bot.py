@@ -66,13 +66,6 @@ def add_money(user_id, amount):
     save_data()
     return user_balances[user_id]
 
-async def ohereza_buri_saha(context):
-    for user_id in list(user_names.keys()):
-        try:
-            await context.bot.send_message(chat_id=user_id, text=MESSAGE_BURI_SAHA)
-        except:
-            pass
-
 def get_admin_status():
     if ADMIN_AVAILABLE:
         return "🟢 ADMIN ARIHO UBU\nYohereza link vuba. Kanda Tangira Gukora ubu."
@@ -351,4 +344,5 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"💸 Balance yawe: {bal} Rwf\n\nAndika ingano ushaka kubikuza, imibare gusa:\nUrugero: 5000", reply_markup=get_main_menu())
         return
     if text == "❓ Ubufasha":
-        help_keyboard = Inl
+        help_keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("💬 Andikira kuri WhatsApp", url=WHATSAPP_LINK)]])
+        await update.message.reply_text(f"❓ UKENEYE UBUFASHA?\n\nWandikire kuri WhatsApp:\n\n📱 Nimero: {WHATSAPP_NUMBER}
