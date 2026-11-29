@@ -130,7 +130,7 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await query.message.reply_text("✅ Kubikuza kwacancelizwe.", reply_markup=get_main_menu())
         return
     if data == "check_done":
-        keyboard = [[InlineKeyboardButton("✅ EMEZA +200 Rwf", callback_data=f"approve_work_{user.id}")],[InlineKeyboardButton("❌ OYA", callback_data=f"reject_work_{user.id}")]]
+        keyboard = [[InlineKeyboardButton("✅ EMEZA +100 Rwf", callback_data=f"approve_work_{user.id}")],[InlineKeyboardButton("❌ OYA", callback_data=f"reject_work_{user.id}")]]
         await context.bot.send_message(chat_id=ADMIN_ID, text=f"🔍 {user.first_name} (@{user.username} | {user.id}) AVUZE KO YAKOZE!\nBalance: {get_balance(user.id)} Rwf", reply_markup=InlineKeyboardMarkup(keyboard))
         await query.message.reply_text("Sawa! Wohereje ko wakoze. Tegereza Admin. ⏳", reply_markup=get_main_menu())
         return
@@ -169,7 +169,7 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             try:
                 await context.bot.send_message(chat_id=ref, text=f"🎉 Wabonye +20 Rwf! Uwo watumiye {name} yakoze akazi.\nBalance: {rb} Rwf", reply_markup=get_main_menu())
             except: pass
-        await query.message.reply_text(f"✅ Wemeje {target_id}! Yahawe 200, uwamutumiye yahawe 20.")
+        await query.message.reply_text(f"✅ Wemeje {target_id}! Yahawe 100, uwamutumiye yahawe 20.")
         return
     if data.startswith("reject_work_"):
         target_id = int(data.split("_")[2])
@@ -208,8 +208,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         amount = int(clean)
         bal = get_balance(user.id)
-        if amount <= 0:
-            await update.message.reply_text("⚠️ Ingano igomba kuba irenze 0.", reply_markup=get_main_menu())
+        if amount <= 99:
+            await update.message.reply_text("⚠️ Ingano igomba kuba irenze 99.", reply_markup=get_main_menu())
             return
         if amount > bal:
             await update.message.reply_text(f"❌ Ntabwo ufite ayo mafaranga! Balance: {bal} Rwf", reply_markup=get_main_menu())
