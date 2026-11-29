@@ -55,7 +55,7 @@ Shyira sim card nshyashya muri telephone, fungura link uhabwa, verifying, nyuma 
 
 Niba uri umu agent muri iyi bot wayikoreraho amafaranga 200 kuri buri sim card ubaruye.
 
-Kandi watumira umuntu ukinjiza 20 kuri buri sim imwe akoreye.
+Kandi watumira umuntu ukinjiza 40 kuri buri sim imwe akoreye.
 
 Wemerewe kubikuza kuri Airtel cyangwa MTN.
 """
@@ -159,9 +159,9 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         target_id = int(data.split("_")[2])
         if target_id in pending_link:
             pending_link.pop(target_id)
-        new_balance = add_money(target_id, 200)
+        new_balance = add_money(target_id, 100)
         name = user_names.get(target_id, "Umuntu")
-        await context.bot.send_message(chat_id=target_id, text=f"🎉 CONGRATS {name}!\n\n✅ Wakorewe neza!\n💰 Wabonye: +200 Rwf\n💰 Balance: {new_balance} Rwf", reply_markup=get_main_menu())
+        await context.bot.send_message(chat_id=target_id, text=f"🎉 CONGRATS {name}!\n\n✅ Wakorewe neza!\n💰 Wabonye: +100 Rwf\n💰 Balance: {new_balance} Rwf", reply_markup=get_main_menu())
         # --- GIHEMBO CY'UWATUMIYE ---
         ref = user_referrers.get(target_id)
         if ref:
