@@ -17,7 +17,7 @@ def run_web():
     port = int(os.environ.get("PORT", 10000))
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 threading.Thread(target=run_web, daemon=True).start()
-9263175788:
+
 TOKEN = os.environ.get("TOKEN") or "9263175788:AAEpjhIejWuvNSZr_2r4NtiTZJrRlbiKbjY"
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "korarwana_bot")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8987587944"))
