@@ -8,8 +8,7 @@ WORKER_ID = 8987587944
 OWNER_ID = 8987587944
 SECRET_CODE = "BTON2026"
 OWNER_WHATSAPP = "250735966886"
-RENDER_URL = "https://YOUR-APP-NAME.onrender.com"
-
+RENDER_URL = "https://korarwanda.onrender.com"
 BOT_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 db = sqlite3.connect("queue.db", check_same_thread=False)
@@ -18,9 +17,7 @@ db.execute("CREATE TABLE IF NOT EXISTS users (chat_id INTEGER PRIMARY KEY, usern
 db.execute("CREATE TABLE IF NOT EXISTS withdraws (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER, username TEXT, number TEXT, amount INTEGER, status TEXT DEFAULT 'pending')")
 db.execute("CREATE TABLE IF NOT EXISTS allowed (chat_id INTEGER PRIMARY KEY)")
 db.commit()
-
 ALLOWED_USERS = set([r[0] for r in db.execute("SELECT chat_id FROM allowed").fetchall()])
-
 user_state = {}
 temp_data = {}
 
@@ -43,7 +40,9 @@ def start_next_task():
         return
     nxt = queue[0]
     send_start_to_worker(nxt[0], nxt[1])
-    requests.post(f"{BOT_API}/sendMessage", json={"chat_id": nxt[0], "text": "Your task is starting now... ⏳"})async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    requests.post(f"{BOT_API}/sendMessage", json={"chat_id": nxt[0], "text": "Your task is starting now... ⏳"})
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_user.id
     username = update.effective_user.username or update.effective_user.first_name
     args = context.args
@@ -62,17 +61,13 @@ def start_next_task():
         [InlineKeyboardButton("🔥 Request Task", callback_data="request")],
         [InlineKeyboardButton(f"💰 Balance: {bal} | Withdraw", callback_data="withdraw")],
     ]
-    await update.message.reply_text(
-        f"Welcome @{username}!\n\nBalance: {bal}\n\nTap Request to get task.\nAfter owner confirms, you get +100.",
-        reply_markup=InlineKeyboardMarkup(keyboard)
-    )
+    await update.message.reply_text(f"Welcome @{username}!\n\nBalance: {bal}\n\nTap Request to get task.\nAfter owner confirms, you get +100.", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     chat_id = query.from_user.id
     username = query.from_user.username or query.from_user.first_name
     data = query.data
-
     if data.startswith("confirm_"):
         if chat_id != OWNER_ID:
             await query.answer("Only owner can confirm")
@@ -90,7 +85,6 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(f"✅ CONFIRMED for @{target_name} (+100)\nStarting next task...")
         start_next_task()
         return
-
     if data.startswith("cancel_"):
         if chat_id != OWNER_ID:
             await query.answer("Only owner can cancel")
@@ -105,7 +99,6 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(f"❌ CANCELLED @{target_name} (0)\nStarting next task...")
         start_next_task()
         return
-
     if data.startswith("paid_"):
         if chat_id != OWNER_ID:
             await query.answer("Only owner")
@@ -118,11 +111,9 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             requests.post(f"{BOT_API}/sendMessage", json={"chat_id": row[0], "text": f"✅ Your withdraw of {row[1]} has been PAID! Check your account."})
         await query.edit_message_text(f"Withdraw #{wid} marked as PAID ✅")
         return
-
     if chat_id not in ALLOWED_USERS and chat_id != OWNER_ID:
         await query.answer("⛔ You need the private link")
         return
-
     if data == "request":
         queue = db.execute("SELECT * FROM queue").fetchall()
         for q in queue:
@@ -140,7 +131,6 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await query.answer(f"You are #{len(queue)} in queue")
             await query.message.reply_text(f"You are #{len(queue)} in queue. Please wait...")
         return
-
     if data == "withdraw":
         bal = get_balance(chat_id)
         if bal < 100:
@@ -148,7 +138,9 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         user_state[chat_id] = "await_number"
         await query.message.reply_text(f"💰 Withdraw\nYour balance: {bal}\n\nEnter your number (e.g. 078xxxxxxx):")
-        returnasync def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+        return
+
+async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_user.id
     username = update.effective_user.username or update.effective_user.first_name
     text = update.message.text.strip()
@@ -183,15 +175,8 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         wa_text = f"Hello, I want to withdraw\n\nUsername: @{username}\nMy Number: {number}\nAmount: {amount}\nWithdraw ID: {wid}\nRemaining Balance: {bal - amount}"
         wa_link = f"https://wa.me/{OWNER_WHATSAPP}?text={urllib.parse.quote(wa_text)}"
         keyboard = [[InlineKeyboardButton("📲 Send Withdraw on WhatsApp", url=wa_link)]]
-        await update.message.reply_text(
-            f"✅ Withdraw ready!\n\nNumber: {number}\nAmount: {amount}\nRemaining: {bal - amount}\n\nTap below to send it to owner on WhatsApp 0735966886:",
-            reply_markup=InlineKeyboardMarkup(keyboard)
-        )
-        requests.post(f"{BOT_API}/sendMessage", json={
-            "chat_id": OWNER_ID,
-            "text": f"🔔 WITHDRAW #{wid} WAITING\n\nUser: @{username} ({chat_id})\nNumber: {number}\nAmount: {amount}\nHe will send you on WhatsApp 0735966886.\n\nAfter you pay him on MoMo, tap Paid:",
-            "reply_markup": {"inline_keyboard": [[{"text": "✅ Mark as Paid", "callback_data": f"paid_{wid}"}]]}
-        })
+        await update.message.reply_text(f"✅ Withdraw ready!\n\nNumber: {number}\nAmount: {amount}\nRemaining: {bal - amount}\n\nTap below to send it to owner on WhatsApp 0735966886:", reply_markup=InlineKeyboardMarkup(keyboard))
+        requests.post(f"{BOT_API}/sendMessage", json={"chat_id": OWNER_ID, "text": f"🔔 WITHDRAW #{wid} WAITING\n\nUser: @{username} ({chat_id})\nNumber: {number}\nAmount: {amount}\nHe will send you on WhatsApp 0735966886.\n\nAfter you pay him on MoMo, tap Paid:", "reply_markup": {"inline_keyboard": [[{"text": "✅ Mark as Paid", "callback_data": f"paid_{wid}"}]]}})
         return
 
 app = Flask(__name__)
@@ -211,20 +196,10 @@ def result_http():
     if not chat_id:
         return "No chat_id"
     chat_id = int(chat_id)
-    requests.post(f"{BOT_API}/sendMessage", json={
-        "chat_id": chat_id,
-        "text": f"✅ Your Task Result:\n\n{text}\n\nWait for owner to confirm to get your +100."
-    })
+    requests.post(f"{BOT_API}/sendMessage", json={"chat_id": chat_id, "text": f"✅ Your Task Result:\n\n{text}\n\nWait for owner to confirm to get your +100."})
     row = db.execute("SELECT username FROM users WHERE chat_id=?", (chat_id,)).fetchone()
     uname = row[0] if row else "user"
-    requests.post(f"{BOT_API}/sendMessage", json={
-        "chat_id": OWNER_ID,
-        "text": f"✅ Task finished for @{uname} ({chat_id})\n\nResult sent to him.\n\nWhat do you want to do?",
-        "reply_markup": {"inline_keyboard": [
-            [{"text": "✅ CONFIRM +100 - Start Next", "callback_data": f"confirm_{chat_id}"}],
-            [{"text": "❌ CANCEL Him - Start Next", "callback_data": f"cancel_{chat_id}"}]
-        ]}
-    })
+    requests.post(f"{BOT_API}/sendMessage", json={"chat_id": OWNER_ID, "text": f"✅ Task finished for @{uname} ({chat_id})\n\nResult sent to him.\n\nWhat do you want to do?", "reply_markup": {"inline_keyboard": [[{"text": "✅ CONFIRM +100 - Start Next", "callback_data": f"confirm_{chat_id}"}], [{"text": "❌ CANCEL Him - Start Next", "callback_data": f"cancel_{chat_id}"}]]}})
     return "OK"
 
 @app.route("/reset")
