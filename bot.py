@@ -201,7 +201,7 @@ def result_http():
     uname = row[0] if row else "user"
     requests.post(f"{BOT_API}/sendMessage", json={"chat_id": OWNER_ID, "text": f"✅ Task finished for @{uname} ({chat_id})\n\nResult sent to him.\n\nWhat do you want to do?", "reply_markup": {"inline_keyboard": [[{"text": "✅ CONFIRM +100 - Start Next", "callback_data": f"confirm_{chat_id}"}], [{"text": "❌ CANCEL Him - Start Next", "callback_data": f"cancel_{chat_id}"}]]}})
     return "OK"
-      @app.route("/task")
+@app.route("/task")
 def task_http():
     text = request.args.get("text") or "Here is your result"
     queue = db.execute("SELECT * FROM queue").fetchall()
