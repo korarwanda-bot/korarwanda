@@ -210,6 +210,20 @@ def task_http():
     chat_id = queue[0][0]
     requests.post(f"{BOT_API}/sendMessage", json={"chat_id": chat_id, "text": f"Your Task Result:\n\n{text}\n\nWait for owner to confirm to get your +100."})
     return "OK"
+@app.route("/confirm")
+def confirm_http():
+    queue = db.execute("SELECT * FROM queue").fetchall()
+    if not queue:
+        return "No one in queue"
+    chat_id = queue[0][0]
+    try:
+        db.execute("UPDATE users SET balance = balance + 100 WHERE chat_id = ?", (chat_id,))
+    except:
+        db.execute("UPDATE users SET balance = balance + 100 WHERE id = ?", (chat_id,))
+    db.execute("DELETE FROM queue WHERE chat_id = ? OR id = ?", (chat_id, chat_id))
+    db.commit()
+    requests.post(f"{BOT_API}/sendMessage", json={"chat_id": chat_id, "text": "✅ Confirmed by owner!\n\n+100 added to your balance."})
+    return "Confirmed +100"
 @app.route("/reset")
 def reset_http():
     db.execute("DELETE FROM queue"); db.execute("DELETE FROM users"); db.execute("DELETE FROM withdraws"); db.execute("DELETE FROM allowed"); db.commit()
